@@ -1,0 +1,13 @@
+.venv
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.git
+.idea
+.env
+data
+backups
+*.db
+web/node_modules
+web/dist

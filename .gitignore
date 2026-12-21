@@ -1,0 +1,39 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local environment variables
+.env
+
+# IDE
+.idea/
+.vscode/
+
+# 测试与截图缓存
+.pytest_cache/
+.screenshots/
+
+# Uploaded documents
+data/uploads/
+
+# 评估题库与运行结果（内部测试材料）
+data/eval/
+
+# Backup artifacts (scripts/backup.py)
+backups/
+
+# Runtime logs (YITONG_LOG_DIR)
+logs/
+
+# Local database
+*.db
+
+# 本地下载的检索模型文件，不入库
+*.gguf

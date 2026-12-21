@@ -1,0 +1,327 @@
+/* 「文档」标签页：上传进度与文件树 */
+
+.doc-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card-soft);
+}
+
+/* 右侧的文档总数与「全部展开/折叠」 */
+.doc-summary-right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.doc-fold {
+  padding: 4px 10px;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+/* 重建索引与配置不一致提示 */
+.doc-reindex-banner {
+  margin-bottom: var(--sp-3);
+  padding: 9px 12px;
+  border-left: 3px solid var(--blue);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--blue-soft);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+
+.doc-reindex-banner.warn {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+
+.doc-reindex-banner.bad {
+  border-color: var(--rose);
+  background: var(--rose-soft);
+}
+
+.doc-progress {
+  flex: 1;
+  min-width: 0;
+}
+
+.doc-progress-text {
+  display: block;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.doc-progress-text.muted {
+  color: var(--text-3);
+}
+
+.doc-bar {
+  display: block;
+  margin-top: 6px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.doc-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  transition: width 0.3s;
+}
+
+.doc-total {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border: 1px solid var(--blue-line);
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-size: var(--fs-xs);
+}
+
+.doc-note {
+  margin: 0 0 var(--sp-3);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+}
+
+/* 文件树 */
+
+.doc-tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-tree .doc-tree {
+  padding-left: 18px;
+}
+
+.doc-folder > details > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.doc-folder > details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.doc-folder > details > summary::before {
+  content: '▸';
+  color: var(--text-3);
+  font-size: 10px;
+  transition: transform 0.15s;
+}
+
+.doc-folder > details[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.doc-folder > details > summary:hover {
+  background: var(--card-soft);
+}
+
+.doc-folder-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-count {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+/* 文件 / 文件夹右侧的三点菜单 */
+.doc-more {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.doc-more:hover {
+  background: var(--card);
+  color: var(--text-1);
+}
+
+.doc-more:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.doc-menu {
+  position: fixed;
+  /* 管理面板是 z-index:70 的浮窗，菜单挂到 body 后必须比它高才看得见 */
+  z-index: 90;
+  min-width: 108px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.doc-menu button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.doc-menu button:hover {
+  background: var(--card-soft);
+  color: var(--text-1);
+}
+
+.doc-menu button.danger {
+  color: var(--rose);
+}
+
+.doc-menu button.danger:hover {
+  background: var(--rose-soft);
+}
+
+.doc-danger {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--rose);
+  border-radius: var(--radius-sm);
+  background: var(--rose);
+  color: #fff;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.doc-danger:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.doc-file {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px 8px;
+  border-bottom: 1px dashed var(--line);
+  font-size: var(--fs-sm);
+}
+
+.doc-file:last-child {
+  border-bottom: 0;
+}
+
+.doc-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-chip {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.doc-chip.pending {
+  border-color: var(--line-strong);
+  background: var(--card-soft);
+  color: var(--text-3);
+}
+
+.doc-chip.processing {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.doc-chip.done {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.doc-chip.failed {
+  border-color: var(--rose);
+  background: var(--rose-soft);
+  color: var(--rose);
+}
+
+.doc-fail {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 58%;
+}
+
+.doc-error {
+  overflow: hidden;
+  color: var(--rose);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-retry {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text-2);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.doc-retry:hover {
+  border-color: var(--blue-line);
+  color: var(--blue);
+}
+
+.doc-retry:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

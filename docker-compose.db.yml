@@ -1,0 +1,18 @@
+# 只启动数据库，供本机直接运行后端时使用：
+#   docker compose -f docker-compose.db.yml up -d
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: yitong-db
+    environment:
+      POSTGRES_USER: yitong
+      POSTGRES_PASSWORD: yitong_dev
+      POSTGRES_DB: yitong
+    ports:
+      - "5432:5432"
+    volumes:
+      - yitong_pg:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  yitong_pg:

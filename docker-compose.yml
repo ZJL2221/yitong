@@ -1,0 +1,72 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: yitong
+      # 生产部署请通过 .env 里的 YITONG_DB_PASSWORD 覆盖
+      POSTGRES_PASSWORD: ${YITONG_DB_PASSWORD:-yitong_dev}
+      POSTGRES_DB: yitong
+    volumes:
+      - yitong_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yitong -d yitong"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+    # 启动前先把表结构升到最新；迁移本身是幂等的，重复执行不会重复建表
+    command:
+      - sh
+      - -c
+      - alembic upgrade head && uvicorn yitong.main:app --host 0.0.0.0 --port 8000
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # 容器内固定按生产环境校验密钥：不读 .env，否则本地的 dev 会绕过检查
+      YITONG_ENV: docker
+      # 业务数据和向量都在 PostgreSQL 里，不再有独立的向量库
+      YITONG_DATABASE_URL: postgresql+psycopg://yitong:${YITONG_DB_PASSWORD:-yitong_dev}@db:5432/yitong
+      YITONG_UPLOAD_DIR: /app/data/uploads
+      # 请求经过前端 Nginx 转发，信任它写入的真实 IP
+      YITONG_TRUST_FORWARDED_FOR: "true"
+      # 日志写进持久化目录，随容器重建保留
+      YITONG_LOG_DIR: /app/data/logs
+      # Ollama 在宿主机上运行；Linux 通过 extra_hosts 解析
+      YITONG_OLLAMA_BASE_URL: http://host.docker.internal:11434
+    volumes:
+      - yitong_data:/app/data
+      - ./data/uploads:/app/data/uploads
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./web
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  yitong_data:
+  yitong_pg:
