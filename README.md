@@ -13,7 +13,7 @@
 | 检索 | 向量（pgvector）+ 关键词（bigram 全文检索）混合召回，RRF 融合，可选重排服务 |
 | 会话 | 置顶、重命名、删除；按标题或**对话正文**搜索；右侧提问导航可快速跳转 |
 | 模型 | 多供应商（Ollama / OpenAI 兼容），模型目录管理；管理员可在输入框快速切换 |
-| MCP | 接入远程 MCP 服务（当前适配 Tavily），联网搜索优先走 MCP，失败降级到 360 |
+| MCP | 可选接入远程 MCP 服务（如 Tavily）；配置后联网搜索优先走 MCP，未配置时使用 360 |
 | 安全 | 提示词注入检测、越狱指令直接拒绝、系统提示 canary 泄露检测、输出密钥掩码、安全事件记录 |
 | 管理 | 用户与邀请码、每日配额、上下文预算、检索参数、管理员操作审计 |
 
@@ -223,7 +223,7 @@ npm run dev                              # 启动 Vite，监听 http://localhost
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `YITONG_DATABASE_URL` | 本地 PostgreSQL | 必须支持 pgvector，不支持 SQLite |
+| `YITONG_DATABASE_URL` | 本地 PostgreSQL | 向量检索必须 PostgreSQL；SQLite 仅用于前端联调 |
 | `YITONG_JWT_SECRET` | 开发默认值 | 生产必换，至少 32 字节 |
 | `YITONG_MODEL_KEY_SECRET` | 开发默认值 | 模型 Key 的加密主密钥 |
 | `YITONG_ENV` | `dev` | 非 `dev/test/local` 时会强制校验上面两个密钥 |
@@ -272,7 +272,7 @@ npm run dev                              # 启动 Vite，监听 http://localhost
 │   │   ├── bm25.py             中文 bigram 关键词检索
 │   │   ├── retrieve.py         混合召回与 RRF 融合
 │   │   ├── rerank.py           可选重排
-│   │   └── reindex.py / pipeline.py
+│   │   └── reindex.py / pipeline.py / schema.py
 │   ├── security/               提示词防护、密码、令牌、密钥加解密、安全事件
 │   ├── provider/               模型供应商适配（Ollama / OpenAI 兼容）
 │   ├── agent/                  系统提示与工具定义
@@ -280,12 +280,10 @@ npm run dev                              # 启动 Vite，监听 http://localhost
 │   ├── config.py               环境变量与默认值
 │   ├── main.py                 FastAPI 入口
 │   ├── mcp_client.py           MCP 客户端
-│   ├── evaluation.py           评估指标
+│   ├── evaluation.py           评估指标（单元测试使用）
 │   └── rate_limit.py / audit.py / usage.py / logging_config.py
 ├── migrations/                 Alembic 迁移（0001 ~ 0017）
 ├── scripts/
-│   ├── evaluate.py             评估集
-│   ├── redteam.py              红队题集
 │   ├── backup.py               数据库 dump + 上传文件打包
 │   ├── search.py               手动测试知识库检索
 │   └── web_search.py           手动测试联网搜索
@@ -302,10 +300,11 @@ npm run dev                              # 启动 Vite，监听 http://localhost
 ├── docker-compose.yml          一键部署（db + backend + frontend）
 ├── docker-compose.db.yml       只起数据库，供本地开发
 ├── alembic.ini / pyproject.toml / uv.lock
+├── LICENSE                    MIT
 └── .github/workflows/ci.yml    持续集成
 ```
 
-运行时目录（不入库）：`data/uploads` 存原文件，`data/eval/results` 存评估报告，`backups` 存备份。
+运行时目录（不入库，按需创建）：`data/uploads` 存原文件，`backups` 存备份。
 
 ## 开发与质量
 
@@ -320,13 +319,6 @@ CI 会在推送和 PR 时跑上述检查（[.github/workflows/ci.yml](.github/wo
 ### 运维脚本
 
 ```bash
-# 评估：先启动后端，用管理员账号（不受额度限制）
-#   PowerShell: $env:YITONG_EVAL_EMAIL / $env:YITONG_EVAL_PASSWORD
-uv run python scripts/evaluate.py --smoke
-
-# 红队：提示注入与越狱题集，统计命中与误伤
-uv run python scripts/redteam.py
-
 # 备份：数据库 dump + 上传文件打包，默认保留最近 7 份
 uv run python scripts/backup.py --keep 7
 
@@ -335,12 +327,10 @@ uv run python scripts/search.py 下学期什么时候开学
 uv run python scripts/web_search.py 重庆移通学院 校训
 ```
 
-> 评估题库（`data/eval/questions.json`）和红队题集不随项目发布，属于内部测试材料。需要时按 `{id, question, expect_keywords, expect_source}` 的格式自备。
-
 ## 常见问题
 
 **上传文档提示「还没有选择向量模型」？**
-新环境不预置向量模型。先到「管理员面板 → 文档管理 → 文档检索设置」添加并选择一个向量模型，再打开 RAG 开关。
+新环境不预置向量模型。先到「管理员面板 → 文档管理 → 文档检索设置」添加并选择一个向量模型。
 
 **为什么检索设置里模型是空的、也没有维度？**
 默认不绑定任何模型，维度也只在真正建过索引后才有意义。选好模型并上传文档后，这里会显示实际维度。
@@ -352,7 +342,7 @@ uv run python scripts/web_search.py 重庆移通学院 校训
 这个密钥用于加密数据库里的供应商 Key。换密钥后需要到「模型管理」和「MCP 服务」里重新录入 API Key。
 
 **关掉 RAG 后模型回答变差？**
-知识库关闭时不会再下发校内检索工具，需要打开输入框旁的「联网」开关，模型才会用内置的 360 检索（或提供网络搜索的MCP）。
+知识库关闭时不会再下发校内检索工具，需要打开输入框旁的「联网」开关，模型才会用 360 检索；如果管理员配置了 Tavily 等 MCP 服务，会优先走 MCP。
 
 **上传的文档在哪里？**
 原文件在 `data/uploads`，切片和向量在 PostgreSQL 的 `chunks` 表。
@@ -365,4 +355,4 @@ uv run python scripts/web_search.py 重庆移通学院 校训
 
 ## 许可证
 
-尚未添加 LICENSE 文件。
+MIT，见 [LICENSE](LICENSE)。
